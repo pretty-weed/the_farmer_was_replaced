@@ -1,6 +1,3 @@
-
-
-
 from __builtins__ import (
     Any,
     Direction,
@@ -16,7 +13,6 @@ from __builtins__ import (
 
 MAX_GRASS = 3
 CARROT_MIN = 150
-
 ENT_RENDER = {
     Entities.Carrot: "^",
     Entities.Tree: "T",

@@ -1,9 +1,8 @@
 
 
-
 import sys
 import unittest.case
-from multiprocessing import Value
+from copy import copy
 from unittest.case import _AssertRaisesContext
 
 
@@ -88,7 +87,7 @@ try:
                         return  # Prevents the thread from suspending at all!
                     return _orig_stop(thread, frame, frames_byid, arg)
             else:
-                _orig = py_db.break_on_caught_exceptions
+                _orig = copy(py_db.break_on_caught_exceptions)
                 print("================= CREATING FILTERED [break]STOP ==================")
                 def _filtered_stop(thread, frame, fames_byid, arg):
                     
@@ -96,14 +95,17 @@ try:
                 
                 PyDevdAPI().remove_all_exception_breakpoints(py_db)
             py_db.stop_on_handled_exception = _filtered_stop
+            orig_base = _orig.get("BaseException")
+            orig_not_user_unhandled = orig_base.notify_on_user_unhandled_exceptions if orig_base is not None else False
+            orig_not_first_only = orig_base.notify_on_first_raise_only if orig_base is not None else False
             py_db.add_break_on_exception(
                 exception="BaseException",
                 condition="not __import__('tests').in_assert_raises_stack()",
                 expression="f'Failed on item={item_id} with args={args} and vars={vars(self)}'",
                 notify_on_handled_exceptions=True,
                 notify_on_unhandled_exceptions=False,
-                notify_on_user_unhandled_exceptions= _orig["BaseException"].notify_on_user_unhandled_exceptions,
-                notify_on_first_raise_only = _orig["BaseException"].notify_on_first_raise_only,
+                notify_on_user_unhandled_exceptions= orig_not_user_unhandled,
+                notify_on_first_raise_only = orig_not_first_only,
                 ignore_libraries=True,
             )
         else:

@@ -32,6 +32,7 @@ from __builtins__ import (
     use_item,
 )
 from const import CARROT_MIN, DIRECTIONS
+from stdlib_patch import get
 from util import (
     get_borders,
     opposite_direction,

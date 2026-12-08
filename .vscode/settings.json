@@ -1,0 +1,36 @@
+{
+  "search.exclude": {
+    "Backup/**": true,
+  },
+  "files.exclude": {
+    "Backup/**": true,
+  },
+  "files.readonlyInclude": {"upstream_non_os.py": true, "__builtins__.py": true, "output.txt": true},
+  "search.defaultViewMode": "tree",
+  "cSpell.words": [
+    "hyperattentive"
+  ],
+  "cSpell.customDictionaries": {
+    "custom-dictionary-workspace": {
+      "name": "custom-dictionary-workspace",
+      "path": "${workspaceFolder:TheFarmerWasReplaced}/.cspell/custom-dictionary-workspace.txt",
+      "addWords": true,
+      "scope": "workspace"
+    }
+  },
+  "python.testing.unittestArgs": [
+    "-vvv",
+    "-s",
+    "${workspaceFolder}/tests",
+    "-t",
+    "${workspaceFolder}",
+    "-p",
+    "test_*.py"
+  ],
+
+    "search.followSymlinks": false,
+  "python.testing.autoTestDiscoverOnSaveEnabled": true,
+  "python.testing.cwd": "${workspaceFolder}",
+  "python.testing.pytestEnabled": false,
+  "python.testing.unittestEnabled": true
+}

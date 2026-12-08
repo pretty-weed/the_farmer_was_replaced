@@ -17,8 +17,8 @@ from __builtins__ import (
     int,
     move,
 )
-from stdlib_patch import setdefault
-from util import any, floor
+from stdlib_patch import floor, setdefault
+from util import any
 
 
 def n_moves(direction: Direction, n: int = 1) -> list[Direction]:

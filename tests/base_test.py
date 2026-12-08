@@ -4,14 +4,14 @@ from copy import copy
 from os import getenv
 from unittest import mock
 
+from . import mock_builtin
+
+sys.modules["__builtins__"] = mock_builtin
+
 from log_conf import use_stdlib
 
 use_stdlib()
 from log_conf import getLevelNamesMapping, getLogger
-
-from . import mock_builtin
-
-sys.modules["__builtins__"] = mock_builtin
 
 LOGGER_NAME = getenv("LOGGER_NAME", __name__)
 LOG_LEVEL = getLevelNamesMapping()[getenv("LOG_LEVEL", "DEBUG").upper()]
@@ -38,6 +38,9 @@ class BaseCase(unittest.TestCase):
         mock_builtin.reset_all()
         self._reset_map_size()
         self._reset_pos()
+    def setUp(self) -> None:
+        self.maxDiff = None
+        return super().setUp()
 
     def _set_pos(self, pos: tuple[int, int, int]):
         mock_builtin.__pos__ = list(pos)

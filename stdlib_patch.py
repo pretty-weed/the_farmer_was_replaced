@@ -1,7 +1,69 @@
 
 
-from __builtins__ import Any, string
+from __builtins__ import Any, Collection, Iterable, string
 
+
+def enumerate(vals: Collection[Any])-> list[tuple[int, Any]]:
+    res = []
+    for i in range(len(vals)):
+        res.append((i, vals[i]))
+    return res
+
+def lcomp_const(val: Any, iterator, condition=None) -> list:
+    res = []
+    if condition != None:
+        for item in iterator:
+            if not condition(item):
+                continue
+            res.append(val)
+    else:
+        for item in iterator:
+            res.append(val)
+    return res
+
+def gcd(a: float, b: float) -> float:
+    while b != 0:
+        a, b = b, a%b
+    return a
+                
+
+def lcomp(handler, iterator, condition=None)-> list:
+    res = []
+    for item in iterator:
+        if condition != None and not condition(item):
+            continue
+        elif handler == None:
+            res.append(item)
+        else:
+            res.append(handler(item))
+    return res
+
+def lcomp_obj_key(key_or_idx: Any, iterator: Iterable, condition=None) -> list:
+    res = []
+    for item in iterator:
+        if condition != None and not condition(item):
+            continue
+        res.append(item[key_or_idx])
+    return res
+
+def lcomp_idx_getter(iterator, indices, condition=None):
+    if condition == None:
+        def _new_cond(i):
+            return i in indices
+    else:
+        def _new_cond(i):
+            return i in indices and condition(i)
+
+    return lcomp(None, iterator, _new_cond)
+
+def dcomp(handler, iterator, condition=None) -> dict:
+    res = {}
+    for item in iterator:
+        if condition != None and not condition(item):
+            continue
+        k, v = handler(item)
+        res[k] = v
+    return res
 
 def zip(a: list | tuple | set, b: list | tuple | set) -> list:
     res = []
@@ -132,8 +194,24 @@ def format(template, v0=None, v1=None, v2=None, v3=None, v4=None, v5=None, v6=No
     res += split_template[-1]
     return res
 
-def sum(vals: list[int | float] | tuple[int | float] | set[int | float]) -> int | float:
+def sum(vals: Collection[int | float] ) -> int | float:
     res = 0
     for val in vals:
         res += val
     return res
+
+def ciel(val: float) -> float:
+    fv = floor(val)
+    if fv == val:
+        return val
+    return fv + 1.0
+
+
+def floor(val: float) -> float:
+    return val - (val % 1.0)
+
+
+def round(val: float) -> float:
+    if (val % 1.0) >= 5.0:
+        return ciel(val)
+    return floor(val)

@@ -1,0 +1,7 @@
+[run]
+omit =
+    upstream_non_os/*
+    tests/*
+    cold_storage/*
+    mine_*.py
+    *main*.py

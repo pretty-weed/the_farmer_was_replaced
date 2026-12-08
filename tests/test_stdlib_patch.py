@@ -3,7 +3,33 @@ from unittest import TestCase
 import stdlib_patch
 
 
-class testFormat(TestCase):
+class TestComprehensions(TestCase):
+    def test_list(self):
+        with self.subTest("Simple"):
+            self.assertEqual([i for i in range(3)], stdlib_patch.lcomp(None, range(3)))        
+        with self.subTest("conditional"):
+            self.assertEqual([i for i in range(10) if i % 2], stdlib_patch.lcomp(None, range(10), lambda x: x % 2))
+        with self.subTest("handler"):
+            self.assertEqual([(i - 1, i * 2) for i in range(4)], stdlib_patch.lcomp(lambda x: (x-1, x*2), range(4)))
+        with self.subTest("handled, conditionally"):
+            self.assertEqual([i * 3 for i in range(10) if not i % 3], stdlib_patch.lcomp(lambda x: x * 3, range(10), lambda x: not x % 3))
+    def test_list_idx_getter(self):
+        def primeCheck(val: int) -> bool:
+            if val < 1:
+                return False
+            for a in range(2, val):
+                for b in range(2, val):
+                    if a * b == val:
+                        return False
+                    elif a*b > val:
+                        continue
+            return True
+        self.assertEqual([1, 2,3, 5, 7], stdlib_patch.lcomp_idx_getter(range(10), [-14, 1, 2, 3, 5, 7, 32]))
+
+        self.assertEqual([1, 2, 3, 5, 7], stdlib_patch.lcomp_idx_getter(range(25), list(range(10)), primeCheck))
+
+
+class TestFormat(TestCase):
     def test_non_matching(self):
         template ="foo%pbar"
         self.assertEqual(stdlib_patch.format(template), template)
@@ -20,7 +46,7 @@ class testFormat(TestCase):
             with self.subTest(case_name, template=template, expected=expected):
                 self.assertEqual(stdlib_patch.format(template, val), expected)
 
-class testSplit(TestCase):
+class TestSplit(TestCase):
     def test_single_char(self):
         with self.subTest("no split"):
             source = "heebeydoobie"

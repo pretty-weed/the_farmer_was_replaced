@@ -1,12 +1,20 @@
+
+import const_keys
+
+keys = const_keys
 from __builtins__ import (
     Any,
+    Callable,
+    Collection,
     Direction,
     East,
     Entities,
     Entity,
     Grounds,
     Item,
+    Literal,
     North,
+    Sequence,
     South,
     West,
     _int,
@@ -19,19 +27,18 @@ from __builtins__ import (
     string,
 )
 from const import ENT_RENDER, ENTITIES, ITEMS
-from stdlib_patch import index, sum, zip
+from const_keys import X, Y
+from stdlib_patch import (
+    enumerate,
+    floor,
+    index,
+    lcomp,
+    lcomp_const,
+    lcomp_obj_key,
+    sum,
+    zip,
+)
 
-
-def floor(val: float) -> float:
-    return val - (val % 1.0)
-
-def enumerte(to_enum: list | dict | tuple) -> list:
-    i = 0
-    res =  []
-    for val in to_enum:
-        res.append((i, val))
-        i += 1
-    return res
 
 def reverse(to_reverse: list | tuple) -> list:
     reversed = []
@@ -39,7 +46,7 @@ def reverse(to_reverse: list | tuple) -> list:
         reversed.append(to_reverse[i])
     return reversed
 
-def bubble_sort(to_sort: list | dict | tuple | set, key=None):
+def bubble_sort[T, R](to_sort: Collection[T], key: Callable[[T], Any] | None =None):
     vals_to_sort = list(to_sort)
     n = len(vals_to_sort)
     if key == None:
@@ -129,44 +136,50 @@ TOTAL = 3
 def first_sort_key(item: list | tuple) -> Any:
     return item[0]
 
-def _all_one_el(buckets: list[tuple[int, int, list[Any]]]):
+def _all_one_el(buckets: list[dict[string, _int | list[Any]]]):
 
     for bucket in buckets:
-        if len(bucket[2]) != 1:
+        if len(bucket[keys.ELEMENTS]) != 1:
             return False
 
     return len(buckets) > 0
 
-def distribute_greedy(vals: list[tuple[_int, Any]], bucket_count: _int) -> list[dict[string, Any]]:
+def _distribute_lcomp_handler(i):
+    return {"size": 0, "i": i, keys.ELEMENTS: []}
+
+def distribute_greedy(vals: list[tuple[_int, Any]], buckets: list[float|_int]) -> list[dict[string, Any]]:
+    bucket_count = len(buckets)
     if bucket_count < 1:
         # invalid input, raise an error
         return [[(5/0, None)]]
-    buckets: list[dict[string, int | list[Any]]] = []
-    sums = []
-
+    res_buckets: list[dict[string, _int | list[Any]]] = lcomp(
+        _distribute_lcomp_handler, range(min(bucket_count, len(vals))))
     if len(vals) <= bucket_count:
         for i in range(len(vals)):
             size, item = vals[i]
-            buckets.append({"s":size,"i": i,"e": [item]})
-            sums.append(vals[i])
-        return buckets
+            res_buckets[i] = {"size":size,"i": i,keys.ELEMENTS: [item]}
+        return res_buckets
+    buckets_sum = sum(buckets)
+    sums = lcomp_const(0, range(bucket_count))
+    # ToDo see if i need to keep this or I can just pop from this
+    def sbi_key(handler_val: tuple[_int, Any]):
+        return handler_val[1]
+    sorted_bucket_indices = lcomp_obj_key(
+        0, bubble_sort(enumerate(buckets), sbi_key))
+    at_zero = list(sorted_bucket_indices)
 
-    at_zero = list(range(bucket_count))
-    min_idx = -1
     for size, item in reverse(bubble_sort(vals, first_sort_key)):
         if at_zero:
             idx = at_zero.pop(0)
-            buckets[idx] = {"s":size,"i": idx,"e": [item]}
-            sums[idx] = size
+            res_buckets[idx] = {keys.SIZE:size,"i": idx,keys.ELEMENTS: [item]}
+            sums[idx] = size * buckets[idx] / buckets_sum
             continue
-        
-        elif _all_one_el(buckets):
-            min_idx = bucket_count
-
-        buckets[min_idx][2].append((size, item))
-        sums[min_idx] += size
         min_idx = index(sums, min(sums))
-    return buckets
+        res_buckets[min_idx][keys.ELEMENTS].append(item)
+        res_buckets[min_idx]["size"] += size
+        sums[min_idx] += size * buckets[min_idx] / buckets_sum
+        
+    return res_buckets
 
 def random_choice(items: list[Any], weights: list[float] | None = None, abnormal_tolerance=0.1) -> Any:
     # force to a list
@@ -191,20 +204,20 @@ def random_choice(items: list[Any], weights: list[float] | None = None, abnormal
             return items[i]
     _ = 4/0
 
+def _area_key_lcomp_handler(val):
+    return val[0] > val[1]
 
-def _area_key(a: tuple[_int, _int], b: tuple[_int, _int] = (0, 0)):
+def _area_key(a: dict[string, Any]):
 
-    if a[0] > b[0] and a[1] > b[1]:
-        bl = b
-        tr = a
-    elif a[0] < b[0] and a[1] < b[1]:
-        bl = a
-        tr = b
-    else:
+    if any(lcomp(_area_key_lcomp_handler, zip(a[keys.BOT_LEFT], a[keys.TOP_RIGHT]))):
         print("Invalid to have wibbly points!")
         _ = 256/0
 
-    return (tr[0]-bl[0])*(tr[1]-bl[1])
+    return (a[keys.TOP_RIGHT][0]-a[keys.BOT_LEFT][0])*(a[keys.TOP_RIGHT][1]-a[keys.BOT_LEFT][1])
+
+def _make_divided_key(total):
+    def _divided_key(val: dict[string, _int ], dk_total=total) -> _int:
+        return val[keys.DIVIDED] * (val[keys.SIZE] / dk_total)
 
 # 0 = x, 1 = y
 def get_split_axis(area: tuple[_int, _int]) -> _int:
@@ -212,56 +225,139 @@ def get_split_axis(area: tuple[_int, _int]) -> _int:
         return 0
     elif area[0] < area[1]:
         return 1
-    return random() > 0.5
+    rand_res = random()
+    if rand_res > 0.5:
+        return 1
+    return 0
 
-def find_areas(weights: list[_int], area: tuple[_int, _int]) -> list[tuple[tuple[_int, _int], tuple[_int, _int], _int]]:
+def _multiple_elements_cond(enumerated_area) -> bool:
+    _i, area = enumerated_area
+    return len(area[keys.ITEMS][keys.ELEMENTS]) > 1
+
+def _single_element_cond(area) -> bool:
+    return len(area[keys.ITEMS][keys.ELEMENTS]) == 1
+
+def _enum_sort_key(in_val: tuple[_int, _int]) -> _int:
+    return in_val[0]
+
+def _enum_valsort_key(in_val: tuple[_int, _int]) -> tuple[_int, _int]:
+    return (in_val[1], in_val[0])
+
+def _rank_list(in_list:Sequence[_int|float]) -> list[_int]:
+    enumerated_in = enumerate(in_list)
+    ranked_vals = bubble_sort(enumerated_in,_enum_valsort_key)
+    ranks = []
+    for i in range(len(in_list)):
+        ranks.append(index(ranked_vals, enumerated_in[i]))
+    return ranks
+def _make_dupletuple(v):
+    return (v, v)
+def _make_find_area_split_helper(
+        split_axis: Literal[0,1], sub_areas: list[_int], 
+        area: tuple[tuple[_int, _int], tuple[_int, _int]]
+    ) -> Callable[[_int], tuple[tuple[_int, _int], tuple[_int, _int]]]:
+
+    # Bottom left, top right
+    bl, tr = area
+    x_span = tr[split_axis] - bl[split_axis] + 1
+    raw_total_wt = sum(sub_areas)
+    rem = x_span % raw_total_wt
+    total_wt = raw_total_wt # + rem
+    ranked = _rank_list(sub_areas)
+    def _hdlr(v:float):
+        return _int(floor(x_span * v / total_wt))
+    wl = lcomp(_hdlr, iterator=sub_areas)
+    rem = x_span - sum(wl)
+
+    # Add remainders into the distribution
+    for i in range(_int(rem)):
+        wl[ranked[i]] += 1
+   
+    def _split_helper(i, split_axis:Literal[0,1]=split_axis, other_axis=_int(not split_axis), bl=bl, tr=tr, wl=wl)-> tuple[tuple[_int, _int], tuple[_int, _int]]:
+        start_v = sum(wl[:i])
+        end_v = start_v + wl[i] - 1
+
+        if split_axis:
+            return(
+                (bl[X], start_v),
+                (tr[X], end_v),
+            )
+
+        else:
+            return (
+                (start_v, bl[Y]),
+                (end_v, tr[Y])
+            )
+
+    return _split_helper
+
+
+def find_areas(weights: Sequence[_int], total_area: tuple[_int, _int]) -> list[dict[string, Any]]:
     weights = bubble_sort(weights)
+    total_weights = sum(weights)
     # bottom left (minx, miny), top right (maxx, maxy), entities
-    areas: list[dict[string, Any]] = [{'bl':(0, 0), 'tr': area, 'it': list(range(len(weights)))}]
+    areas: list[dict[string, Any]] = [
+        {keys.BOT_LEFT:(0, 0), keys.TOP_RIGHT: (total_area[0]-1, total_area[1]-1), keys.DIVIDED: 0, keys.ITEMS: {
+            "size": sum(weights), "i":0, keys.ELEMENTS:list(range(len(weights)))}}]
     quick_print("areas")
     quick_print(areas)
     quick_print("weights")
     quick_print(weights)
+    finished = []
     while len(areas) < len(weights):
         quick_print("areas")
         quick_print(areas)
         quick_print("weights")
         quick_print(weights)
-        areas = bubble_sort(areas, _area_key)
-        # split up largest area
-        to_split = -1
-        while len(areas[to_split]) < 2:
-            to_split -= 1
-        bl, tr, here_items = areas.pop(to_split)
-        weighted_indices: list[tuple[_int, _int]] =[]
-        for item_idx in here_items:
-            weighted_indices.append((weights[item_idx], item_idx))
-        new_areas : list[tuple[tuple[_int, _int], tuple[_int, _int]]] = []
-        if get_split_axis((tr[0]-bl[0], tr[1]-bl[0])):
-            # split on y
-            new_areas = [
-                (bl, (tr[0], (tr[1]-bl[1])/2)),
-                ((bl[0], (tr[1]-bl[1])/2), tr)
-            ]
-        else:
-            # split on x
-            new_areas = [
-                (bl, ((tr[0]-bl[0])/2, tr[1])),
-                (((tr[0]-bl[0])/2, bl[1]), tr)    
-            ]
-        # this_split_items: tuple[_int, _int] (weight, item_idx)
-        for this_split_items, new_area in  zip(
-                distribute_greedy(weighted_indices, 2),
-                new_areas):
-            areas.append({'bl': new_area[0], 'tr':new_area[1], 'it':this_split_items})
-    
+        areas = bubble_sort(areas, _make_divided_key(total_weights))
+        
+        for area_i in range(len(areas)):
+            if area_i in finished:
+                continue
+            split_area = areas.pop(area_i)
+            # get list of item weights [item idx: weight idxz]
+            weighted_indices: list[tuple[_int, _int]] =[]
+            elements = split_area[keys.ITEMS][keys.ELEMENTS]
+            for item_idx in elements:
+                weighted_indices.append((weights[item_idx], item_idx)) 
+
+            new_areas : list[tuple[tuple[_int, _int], tuple[_int, _int]]] = []
+            if len(elements) == 3:
+                new_area_count = 3
+            else:
+                new_area_count = 2
+            distributed = distribute_greedy(
+                weighted_indices, lcomp_const(1, range(new_area_count)))
+            bucket_weights: list[_int] = []
+            for bucket in distributed:
+                bucket_weights.append(bucket[keys.SIZE])
+                
+            bl, tr = split_area[keys.BOT_LEFT], split_area[keys.TOP_RIGHT]
+            if get_split_axis((tr[0]-bl[0], tr[1]-bl[0])):
+                # split on y
+                split_axis = Y
+            else:
+                split_axis = X
+                # split on x
+            
+            new_areas = lcomp(
+                _make_find_area_split_helper(split_axis, bucket_weights, (bl, tr)),
+                range(new_area_count))
+            # this_split_items: tuple[_int, _int] (weight, item_idx)
+            for this_split_items, new_area in  zip(distributed, new_areas):
+                areas.append({
+                    keys.BOT_LEFT: new_area[0], keys.TOP_RIGHT:new_area[1], 
+                    keys.DIVIDED: split_area[keys.DIVIDED] + 1, keys.ITEMS:this_split_items})
+        
     final_areas = []
     for this_area in areas:
-        if len(this_area[2]['e']) != 1:
+        if len(this_area[keys.ITEMS][keys.ELEMENTS]) != 1:
             print("every area should have exactly 1 item")
-            quick_print(this_area[2])
-            print(14/0)
-        final_areas.append((this_area[0], this_area[1], this_area[2]['e'][0]))
+            quick_print(this_area[keys.ITEMS][keys.ELEMENTS])
+            _ = 256/0
+        this_area["item"] = this_area.pop(keys.ITEMS)[keys.ELEMENTS][0]
+        quick_print('this area item: %s', this_area["item"])
+        final_areas.append(this_area)
     return final_areas
 
 def ent_to_item_count(ent: Entity) -> _int:

@@ -1,5 +1,8 @@
 
 
+import const_keys
+
+keys = const_keys
 from __builtins__ import (
     Entities,
     Entity,
@@ -9,11 +12,12 @@ from __builtins__ import (
     get_entity_type,
     get_world_size,
     harvest,
+    quick_print,
     random,
 )
 from const import ENTITIES, ITEMS
 from movement import go_to, weave
-from stdlib_patch import items, sum
+from stdlib_patch import index, items, sum
 from tasks import do_plant
 from util import ent_to_item_count, find_areas, random_choice, resolve_entities
 
@@ -28,7 +32,6 @@ def prioritize(goals: list[Item | Entity] | set[Item | Entity], key=ent_to_item_
             all_keys.append(key(random_choice(resolve_entities(goal))))
         key_sum = sum(all_keys)
         def key(ent):
-            print('in key for ' + str(ent))
             return key_sum - base_key(ent)
     
     for target in goals:
@@ -92,32 +95,46 @@ for ent in Entities:
 def _second_item_key(val): 
     return val[1]
 
-def farm_foreman(desired_items: set[Item], prioritizer=prioritize):
-    quick_print("desired items")
-    quick_print(desired_items)
+def farm_foreman(desired_items: set[Item], prioritizer=prioritize, max_pri_diff=0.75):
+    go_to((0,0))
     goals: dict[int, list[Entity]] = prioritizer(desired_items)
-    quick_print("goals")
-    quick_print(goals)
     goal_ents: list[Entity] = []
     goal_weights = []
     total_weight = 0
     for count, ents in items(goals):
         total_weight += count * len(ents)
-    quick_print("items: " + str(items(goals)))
     for count, ents in items(goals):
         quick_print('weight: ' + str(count) + ', ents: ' + str(ents))
         for ent in ents:
             goal_ents.append(ent)
             goal_weights.append(count/total_weight)
+    max_weight = max(goal_weights)
+    min_weight = min(goal_weights)
+    PRI_DIFF_INC = 0.05
+    while max_pri_diff and (max_weight - min_weight) > max_pri_diff:
+        diff_inc = min(PRI_DIFF_INC, max_weight - min_weight)
+        goal_weights[index(goal_weights, max_weight)] -= diff_inc
+        goal_weights[index(goal_weights, min_weight)] += diff_inc
+        if max_weight not in goal_weights:
+            max_weight = max(goal_weights)
+        if min_weight not in goal_weights:
+            min_weight = min(goal_weights)
+
     ws = get_world_size()
     quick_print("b4 find areas")
     quick_print("goal_weights: " + str(goal_weights))
 
     ent_areas = find_areas(goal_weights, (ws, ws))
-    for a_bl, a_tr, ent_idx in ent_areas:
-        planterizer((a_bl, a_tr), goal_ents[ent_idx])
+    print("got areas")
+    for this_area in ent_areas:
+        print(this_area)
+    for this_area in ent_areas:
+        planterizer(
+            (this_area[keys.BOT_LEFT], this_area[keys.TOP_RIGHT]),
+            goal_ents[this_area[keys.ITEM]])
 
 def planterizer(area: tuple[tuple[int, int], tuple[int, int]], entity: Entity, companion_chance=0.1):
+    print("planting area" + str(area))
     if companion_chance:
         weave([(1.0, [], make_buddy_planter(entity, 3, companion_chance))])
     else:
