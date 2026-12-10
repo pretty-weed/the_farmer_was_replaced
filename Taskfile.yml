@@ -3,3 +3,21 @@ tasks:
   test:
     cmds:
       - python3 -m unittest {{ .CLI_ARGS }}
+  install:
+    vars:
+      PY_FILES:
+        sh: find src -maxdepth 1 -name '*.py' ! -name '__builtins__.py' | tr '\n' ' '
+    sources:
+      - 'src/*.py'
+    cmds:
+      - for:
+          var: PY_FILES
+        task: 'install-file:{{ .ITEM }}'
+
+  install-file:*:
+    vars:
+      PY_FILE: '{{ index .MATCH 0 }}'
+    sources:
+      - './{{ .PY_FILE }}'
+    cmds:
+      - python3 scripts/type_sync.py export {{ .PY_FILE }}

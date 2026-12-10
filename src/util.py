@@ -276,7 +276,8 @@ def _make_find_area_split_helper(
     for i in range(rem):
         wl[ranked[i]] += 1
    
-    def _split_helper(i, split_axis:float=axis, other_axis=-(axis - 1), bl=bl, tr=tr, wl=wl)-> tuple[tuple[float, float], tuple[float, float]]:
+    def _split_helper(i, split_axis:float=axis, other_axis=-(axis - 1))-> tuple[tuple[float, float], tuple[float, float]]:
+
         start_v = sum(wl[:i])
         end_v = start_v + wl[i] - 1
 
@@ -296,6 +297,10 @@ def _make_find_area_split_helper(
 
 
 def find_areas(weights: Sequence[float], total_area: tuple[float, float]) -> list[dict[string, Any]]:
+    """
+    Given a sequence (collection, really) of weights, divide the area in 
+    `total_area` into properly weighted rows or columns.
+    """
     weights = bubble_sort(weights)
     total_weights = sum(weights)
     # bottom left (minx, miny), top right (maxx, maxy), entities
@@ -377,6 +382,7 @@ def opposite_direction(direction) -> Direction:
         return East
     # intentionally throw error
     if 3/0:
+        # Here only to satisfy typechecking I guess...
         return North
     return South
 
@@ -387,8 +393,7 @@ def reversed(inval: list | tuple | str, convert_to=None) -> list:
     if convert_to != None:
         res = convert_to(res)
     return res
-
-
+    
 
 def map_to_lists(map: dict[tuple[float, float], tuple[Grounds, Entities, float, float, float]]) -> list[list[tuple[Grounds, Entities, float, float, float] |None]]:
     size = get_world_size()

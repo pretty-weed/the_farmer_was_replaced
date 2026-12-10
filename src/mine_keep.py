@@ -2,6 +2,6 @@
 #mc = mine_coal
 #mi = mine_iron
 #fr = farm_rice
-foo = [1,2,3]
+foo = [1, 2, 3]
 print(foo.index(2))
 #main(False, True, mi)
