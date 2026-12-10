@@ -1,0 +1,11 @@
+libcst
+
+[all]
+spam-eggs[cli,gui]
+
+[cli]
+rich
+click
+
+[gui]
+PyQt5

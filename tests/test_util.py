@@ -6,7 +6,7 @@ from typing import NamedTuple
 # must come after base test import
 import const_keys as keys
 import util
-from __builtins__ import Entities, string
+from __builtins__ import East, Entities, North, South, West, string
 
 from .base_test import *
 
@@ -196,7 +196,19 @@ class TestFindAreas(BaseCase):
             # enforce always split on x
             with self.subTest(case=case), mock.patch('util.random', return_value=0.1):
                 res = util.find_areas(case.weights, case.area)
-                print(f"Expected areas:\n{_debug_areas(case.expected)}")
-                print(f"Result areas:\n{_debug_areas(res)}")
+                LOGGER.debug(f"Expected areas:\n{_debug_areas(case.expected)}")
+                LOGGER.debug(f"Result areas:\n{_debug_areas(res)}")
                 # _debug_areas(res)
                 self.assertEqual(case.expected, res) 
+
+
+class TestRelativePointsAndMotion(BaseCase):
+    def test_point_at_direction(self):
+        self._set_map_size(3)
+        for direction, expected  in [
+            (North, (1, 2)), (South, (1, 0)), (East, (2, 1)), (West, (0, 1))
+        ]:
+            with self.subTest(f"Checking {direction}", direction=direction, expected=expected):
+                self._set_pos((1, 1, 0))
+                res = util.point_at_direction(direction)
+                self.assertEqual(expected, res)

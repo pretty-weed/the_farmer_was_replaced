@@ -1,0 +1,45 @@
+[build-system]
+requires = ["setuptools >= 77.0.3"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "dandy-farm"
+dynamic = ["version"]
+dependencies = [
+  "libcst",
+]
+requires-python = ">=3.13"
+authors = [
+  {name = "Dandelion Good", email = "dandeliongood@proton.me"},
+]
+description = "Code to play the Farmer was Replaced"
+readme = "README.md"
+license = "0BSD"
+license-files = ["LICENSE"]
+keywords = ["game"]
+classifiers = [
+  "Development Status :: 4 - Beta",
+  "Programming Language :: Python"
+]
+
+[project.optional-dependencies]
+gui = ["PyQt5"]
+cli = [
+  "rich",
+  "click",
+]
+all = ["spam-eggs[gui, cli]"]
+
+[project.urls]
+Homepage = "https://example.com"
+Documentation = "https://readthedocs.org"
+Repository = "https://github.com/me/spam.git"
+"Bug Tracker" = "https://github.com/me/spam/issues"
+Changelog = "https://github.com/me/spam/blob/master/CHANGELOG.md"
+
+[project.scripts]
+spam-cli = "scripts.type_sync:main"
+
+
+[tool.setuptools]
+py-modules = ["__builtins__"]

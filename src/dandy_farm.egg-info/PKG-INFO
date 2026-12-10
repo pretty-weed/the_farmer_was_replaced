@@ -1,0 +1,29 @@
+Metadata-Version: 2.4
+Name: dandy-farm
+Version: 0.0.0
+Summary: Code to play the Farmer was Replaced
+Author-email: Dandelion Good <dandeliongood@proton.me>
+License-Expression: 0BSD
+Project-URL: Homepage, https://example.com
+Project-URL: Documentation, https://readthedocs.org
+Project-URL: Repository, https://github.com/me/spam.git
+Project-URL: Bug Tracker, https://github.com/me/spam/issues
+Project-URL: Changelog, https://github.com/me/spam/blob/master/CHANGELOG.md
+Keywords: game
+Classifier: Development Status :: 4 - Beta
+Classifier: Programming Language :: Python
+Requires-Python: >=3.13
+Description-Content-Type: text/markdown
+License-File: LICENSE
+Requires-Dist: libcst
+Provides-Extra: gui
+Requires-Dist: PyQt5; extra == "gui"
+Provides-Extra: cli
+Requires-Dist: rich; extra == "cli"
+Requires-Dist: click; extra == "cli"
+Provides-Extra: all
+Requires-Dist: spam-eggs[cli,gui]; extra == "all"
+Dynamic: license-file
+
+# the_farmer_was_replaced
+Code for playing The Farmer was Replaced

@@ -14,7 +14,7 @@ use_stdlib()
 from log_conf import getLevelNamesMapping, getLogger
 
 LOGGER_NAME = getenv("LOGGER_NAME", __name__)
-LOG_LEVEL = getLevelNamesMapping()[getenv("LOG_LEVEL", "DEBUG").upper()]
+LOG_LEVEL = getLevelNamesMapping()[getenv("LOG_LEVEL", "INFO").upper()]
 LOGGER = getLogger("__name__")
 LOGGER.setLevel(LOG_LEVEL)
 
@@ -32,7 +32,7 @@ class BaseCase(unittest.TestCase):
         self.assertEqual(mock_builtin.__map_size__, expected)
     def _check_pos(self, expected: tuple[int, int, int], msg: str | None =None):
         observed = mock_builtin.__pos__
-        LOGGER.warning("checking %s (expected) against %s(actual)", expected, observed)
+        LOGGER.info("checking %s (expected) against %s(actual)", expected, observed)
         self.assertEqual(observed, list(expected))
     def tearDown(self):
         mock_builtin.reset_all()

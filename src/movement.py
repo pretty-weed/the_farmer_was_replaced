@@ -131,7 +131,7 @@ def weave(
             y_step += 1
             LOGGER.debug("x range[%d]: %s", x, list(range(offset[0], size, step_moves)))
             LOGGER.debug("y range[%d]: %s", y, list(range(y_range_start, y_range_end, range_steps)))
-            LOGGER.info("loop: x/y: %s, px/py: %s, steps: %s", (x, y), (px, py), (x_step, y_step))
+            LOGGER.debug("loop: x/y: %s, px/py: %s, steps: %s", (x, y), (px, py), (x_step, y_step))
             LOGGER.debug("Go east: x_step (%d) is odd and py (%d) == 0 OR  x_step (%s) is even (%s) and py (%s) == %s", 
                 x_step, py, x_step, not (x_step % 2), py, cycle_end_y)
             travel = []

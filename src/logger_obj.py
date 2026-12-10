@@ -22,7 +22,7 @@ for k in _LEVEL_NAMES:
 
 __all__ = ["LOGGER", "LOGGER_NAME, LOG_LEVEL", "basicConfig", "setup_logging"]
 LOGGER_NAME =  MAIN_LOGGER
-LOG_LEVEL = "DEBUG"
+LOG_LEVEL = "INFO"
 
 # Treat this module as an import so I can have a pseudo-logger in game
 

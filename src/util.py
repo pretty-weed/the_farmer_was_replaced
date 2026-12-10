@@ -1,5 +1,6 @@
 
 import const_keys
+from log_conf import setup_logging
 
 keys = const_keys
 from __builtins__ import (
@@ -12,18 +13,17 @@ from __builtins__ import (
     Entity,
     Grounds,
     Item,
-    Literal,
     North,
     Sequence,
     South,
     West,
-    _int,
     get_pos_x,
     get_pos_y,
     get_world_size,
     num_items,
     quick_print,
     random,
+    range,
     string,
 )
 from const import ENT_RENDER, ENTITIES, ITEMS
@@ -39,6 +39,7 @@ from stdlib_patch import (
     zip,
 )
 
+LOGGER = setup_logging(__name__)
 
 def reverse(to_reverse: list | tuple) -> list:
     reversed = []
@@ -119,12 +120,12 @@ def resolve_entities(e_or_i: Item | Entity) -> set[Entity]:
         return ITEMS[e_or_i]
     return set([e_or_i])
 
-def resolve_x(x) -> _int:
+def resolve_x(x) -> float:
     if x == None:
         return get_pos_x()
     return x
 
-def resolve_y(y) -> _int:
+def resolve_y(y) -> float:
     if y == None:
         return get_pos_y()
     return y
@@ -136,7 +137,7 @@ TOTAL = 3
 def first_sort_key(item: list | tuple) -> Any:
     return item[0]
 
-def _all_one_el(buckets: list[dict[string, _int | list[Any]]]):
+def _all_one_el(buckets: list[dict[string, float | list[Any]]]):
 
     for bucket in buckets:
         if len(bucket[keys.ELEMENTS]) != 1:
@@ -147,12 +148,12 @@ def _all_one_el(buckets: list[dict[string, _int | list[Any]]]):
 def _distribute_lcomp_handler(i):
     return {"size": 0, "i": i, keys.ELEMENTS: []}
 
-def distribute_greedy(vals: list[tuple[_int, Any]], buckets: list[float|_int]) -> list[dict[string, Any]]:
+def distribute_greedy(vals: list[tuple[float, Any]], buckets: list[float]) -> list[dict[string, Any]]:
     bucket_count = len(buckets)
     if bucket_count < 1:
         # invalid input, raise an error
         return [[(5/0, None)]]
-    res_buckets: list[dict[string, _int | list[Any]]] = lcomp(
+    res_buckets: list[dict[string, float | list[Any]]] = lcomp(
         _distribute_lcomp_handler, range(min(bucket_count, len(vals))))
     if len(vals) <= bucket_count:
         for i in range(len(vals)):
@@ -162,7 +163,7 @@ def distribute_greedy(vals: list[tuple[_int, Any]], buckets: list[float|_int]) -
     buckets_sum = sum(buckets)
     sums = lcomp_const(0, range(bucket_count))
     # ToDo see if i need to keep this or I can just pop from this
-    def sbi_key(handler_val: tuple[_int, Any]):
+    def sbi_key(handler_val: tuple[float, Any]):
         return handler_val[1]
     sorted_bucket_indices = lcomp_obj_key(
         0, bubble_sort(enumerate(buckets), sbi_key))
@@ -216,11 +217,11 @@ def _area_key(a: dict[string, Any]):
     return (a[keys.TOP_RIGHT][0]-a[keys.BOT_LEFT][0])*(a[keys.TOP_RIGHT][1]-a[keys.BOT_LEFT][1])
 
 def _make_divided_key(total):
-    def _divided_key(val: dict[string, _int ], dk_total=total) -> _int:
+    def _divided_key(val: dict[string, float ], dk_total=total) -> float:
         return val[keys.DIVIDED] * (val[keys.SIZE] / dk_total)
 
 # 0 = x, 1 = y
-def get_split_axis(area: tuple[_int, _int]) -> _int:
+def get_split_axis(area: tuple[float, float]) -> float:
     if area[0] > area[1]:
         return 0
     elif area[0] < area[1]:
@@ -237,13 +238,13 @@ def _multiple_elements_cond(enumerated_area) -> bool:
 def _single_element_cond(area) -> bool:
     return len(area[keys.ITEMS][keys.ELEMENTS]) == 1
 
-def _enum_sort_key(in_val: tuple[_int, _int]) -> _int:
+def _enum_sort_key(in_val: tuple[float, float]) -> float:
     return in_val[0]
 
-def _enum_valsort_key(in_val: tuple[_int, _int]) -> tuple[_int, _int]:
+def _enum_valsort_key(in_val: tuple[float, float]) -> tuple[float, float]:
     return (in_val[1], in_val[0])
 
-def _rank_list(in_list:Sequence[_int|float]) -> list[_int]:
+def _rank_list(in_list:Sequence[float]) -> list[float]:
     enumerated_in = enumerate(in_list)
     ranked_vals = bubble_sort(enumerated_in,_enum_valsort_key)
     ranks = []
@@ -253,10 +254,10 @@ def _rank_list(in_list:Sequence[_int|float]) -> list[_int]:
 def _make_dupletuple(v):
     return (v, v)
 def _make_find_area_split_helper(
-        split_axis: Literal[0,1], sub_areas: list[_int], 
-        area: tuple[tuple[_int, _int], tuple[_int, _int]]
-    ) -> Callable[[_int], tuple[tuple[_int, _int], tuple[_int, _int]]]:
-
+        # ToDo figure out if I can type hint literals somehow
+        split_axis: float, sub_areas: list[float], 
+        area: tuple[tuple[float, float], tuple[float, float]]
+    ) -> Callable[[float], tuple[tuple[float, float], tuple[float, float]]]:
     # Bottom left, top right
     bl, tr = area
     x_span = tr[split_axis] - bl[split_axis] + 1
@@ -265,15 +266,17 @@ def _make_find_area_split_helper(
     total_wt = raw_total_wt # + rem
     ranked = _rank_list(sub_areas)
     def _hdlr(v:float):
-        return _int(floor(x_span * v / total_wt))
-    wl = lcomp(_hdlr, iterator=sub_areas)
-    rem = x_span - sum(wl)
+        return floor(x_span * v) // total_wt
+    wl = lcomp(_hdlr, sub_areas)
+    rem = (x_span - sum(wl)) // 1
+    
+    axis = split_axis
 
     # Add remainders into the distribution
-    for i in range(_int(rem)):
+    for i in range(rem):
         wl[ranked[i]] += 1
    
-    def _split_helper(i, split_axis:Literal[0,1]=split_axis, other_axis=_int(not split_axis), bl=bl, tr=tr, wl=wl)-> tuple[tuple[_int, _int], tuple[_int, _int]]:
+    def _split_helper(i, split_axis:float=axis, other_axis=-(axis - 1), bl=bl, tr=tr, wl=wl)-> tuple[tuple[float, float], tuple[float, float]]:
         start_v = sum(wl[:i])
         end_v = start_v + wl[i] - 1
 
@@ -292,43 +295,36 @@ def _make_find_area_split_helper(
     return _split_helper
 
 
-def find_areas(weights: Sequence[_int], total_area: tuple[_int, _int]) -> list[dict[string, Any]]:
+def find_areas(weights: Sequence[float], total_area: tuple[float, float]) -> list[dict[string, Any]]:
     weights = bubble_sort(weights)
     total_weights = sum(weights)
     # bottom left (minx, miny), top right (maxx, maxy), entities
     areas: list[dict[string, Any]] = [
         {keys.BOT_LEFT:(0, 0), keys.TOP_RIGHT: (total_area[0]-1, total_area[1]-1), keys.DIVIDED: 0, keys.ITEMS: {
             "size": sum(weights), "i":0, keys.ELEMENTS:list(range(len(weights)))}}]
-    quick_print("areas")
-    quick_print(areas)
-    quick_print("weights")
-    quick_print(weights)
     finished = []
     while len(areas) < len(weights):
-        quick_print("areas")
-        quick_print(areas)
-        quick_print("weights")
-        quick_print(weights)
-        areas = bubble_sort(areas, _make_divided_key(total_weights))
+        if len(areas) > 1:
+            areas = bubble_sort(areas, _make_divided_key(total_weights))
         
         for area_i in range(len(areas)):
             if area_i in finished:
                 continue
             split_area = areas.pop(area_i)
             # get list of item weights [item idx: weight idxz]
-            weighted_indices: list[tuple[_int, _int]] =[]
+            weighted_indices: list[tuple[float, float]] =[]
             elements = split_area[keys.ITEMS][keys.ELEMENTS]
             for item_idx in elements:
                 weighted_indices.append((weights[item_idx], item_idx)) 
 
-            new_areas : list[tuple[tuple[_int, _int], tuple[_int, _int]]] = []
+            new_areas : list[tuple[tuple[float, float], tuple[float, float]]] = []
             if len(elements) == 3:
                 new_area_count = 3
             else:
                 new_area_count = 2
             distributed = distribute_greedy(
                 weighted_indices, lcomp_const(1, range(new_area_count)))
-            bucket_weights: list[_int] = []
+            bucket_weights: list[float] = []
             for bucket in distributed:
                 bucket_weights.append(bucket[keys.SIZE])
                 
@@ -343,7 +339,7 @@ def find_areas(weights: Sequence[_int], total_area: tuple[_int, _int]) -> list[d
             new_areas = lcomp(
                 _make_find_area_split_helper(split_axis, bucket_weights, (bl, tr)),
                 range(new_area_count))
-            # this_split_items: tuple[_int, _int] (weight, item_idx)
+            # this_split_items: tuple[float, float] (weight, item_idx)
             for this_split_items, new_area in  zip(distributed, new_areas):
                 areas.append({
                     keys.BOT_LEFT: new_area[0], keys.TOP_RIGHT:new_area[1], 
@@ -353,49 +349,23 @@ def find_areas(weights: Sequence[_int], total_area: tuple[_int, _int]) -> list[d
     for this_area in areas:
         if len(this_area[keys.ITEMS][keys.ELEMENTS]) != 1:
             print("every area should have exactly 1 item")
-            quick_print(this_area[keys.ITEMS][keys.ELEMENTS])
+            LOGGER.error(this_area[keys.ITEMS][keys.ELEMENTS])
             _ = 256/0
         this_area["item"] = this_area.pop(keys.ITEMS)[keys.ELEMENTS][0]
-        quick_print('this area item: %s', this_area["item"])
+        LOGGER.debug('this area item: %s', this_area["item"])
         final_areas.append(this_area)
     return final_areas
 
-def ent_to_item_count(ent: Entity) -> _int:
+def ent_to_item_count(ent: Entity) -> float:
     quick_print('getting count of ent ' + str(ent))
     quick_print('getting count of ent item ' + str(ENTITIES[ent]))
     return num_items(ENTITIES[ent])
 
-def ent_to_item_and_count(ent: Entity) -> tuple[Item, _int]:
+def ent_to_item_and_count(ent: Entity) -> tuple[Item, float]:
     item = ENTITIES[ent]
     return (item, num_items(item))
 
     
-
-def _sort_groups(groups: list[_int], area: tuple[_int, _int], sort_by: list[_int] = (REMAINING, ALLOCATED)):
-    sort_tuples = []
-    sub_areas = []
-    for group_i in range(len(groups)):
-        sub_areas.append([])
-        sort_key = []
-        for element in sort_by:
-            abs_el = abs(element)
-            if abs_el == element:
-                maybe_negate = 1
-            else:
-                maybe_negate = -1
-            if abs_el == REMAINING:
-                _ = 1/0
-                #sort_key.append()
-            elif abs_el == ALLOCATED:
-                _ = 4/0
-            elif abs_el == TOTAL:
-                _ = 2/0
-            else:
-                # can't throw an error, so do something else bad
-                return [13/0]
-            #if abs_el != element:
-
-
 def opposite_direction(direction) -> Direction:
     if direction == North:
         return South
@@ -420,7 +390,7 @@ def reversed(inval: list | tuple | str, convert_to=None) -> list:
 
 
 
-def map_to_lists(map: dict[tuple[_int, _int], tuple[Grounds, Entities, float, float, float]]) -> list[list[tuple[Grounds, Entities, float, float, float] |None]]:
+def map_to_lists(map: dict[tuple[float, float], tuple[Grounds, Entities, float, float, float]]) -> list[list[tuple[Grounds, Entities, float, float, float] |None]]:
     size = get_world_size()
     lmap: list[list[tuple[Grounds, Entities, float, float, float] | None]] = []
 
@@ -440,7 +410,7 @@ def map_to_lists(map: dict[tuple[_int, _int], tuple[Grounds, Entities, float, fl
 DISP_MODE_ENTITY = "entity"
 DISP_MODE_FIRMNESS = "firmness"
 
-def get_range_dict(points: list[tuple[_int, _int]], origin: tuple[_int, _int] | None = None) -> dict[_int, list[tuple[_int, _int]]]:
+def get_range_dict(points: list[tuple[float, float]], origin: tuple[float, float] | None = None) -> dict[float, list[tuple[float, float]]]:
     ranges = {}
     if origin == None:
         origin = (get_pos_x(), get_pos_y())
@@ -452,7 +422,7 @@ def get_range_dict(points: list[tuple[_int, _int]], origin: tuple[_int, _int] | 
             ranges[range].append((x, y))
     return ranges
 
-def print_map(map: dict[tuple[_int, _int], tuple[Grounds | None, Entities | None, float, float, float]]):
+def print_map(map: dict[tuple[float, float], tuple[Grounds | None, Entities | None, float, float, float]]):
     quick_print(map)
     lmap: list[list[tuple[Grounds | None, Entities | None, float, float, float]]] = map_to_lists(map)
     quick_print("\n\nMAP:\n")
@@ -465,14 +435,24 @@ def print_map(map: dict[tuple[_int, _int], tuple[Grounds | None, Entities | None
                 row_string += ENT_RENDER[cell[1][1]]
         quick_print(row_string)
 
-def point_at_direction(direction, x: _int | None = None, y: _int | None =None):
+def point_at_direction(direction, x: float | None = None, y: float | None =None, world_size:float =-1):
+    if world_size <= 0:
+        world_size = get_world_size()
     if x == None:
         x = get_pos_x()
     if y == None:
         y = get_pos_y()
-    if direction == North:
+    if y == 0 and direction == South:
+        y = world_size -1
+    elif y == world_size - 1 and direction == North:
+        y = 0
+    elif x == 0 and direction == West:
+        x = world_size -1
+    elif x == world_size -1 and direction == East:
+        x = 0
+    elif direction == North:
         y += 1
-    if direction == South:
+    elif direction == South:
         y -= 1
     elif direction == East:
         x += 1
@@ -481,7 +461,7 @@ def point_at_direction(direction, x: _int | None = None, y: _int | None =None):
     
     return (x, y)
 
-def get_dist(a: tuple[_int, _int], b: tuple[_int, _int]) -> float:
+def get_dist(a: tuple[float, float], b: tuple[float, float]) -> float:
     return abs(a[0] - b[0]) + abs (a[1] - b[1])
 
 def get_borders(x=None, y=None, world_size=None):

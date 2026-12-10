@@ -1,4 +1,4 @@
-
+real_range = range
 # Redefinition as self keeps it in our namespace like __builtin__.py has
 from collections.abc import Callable as Callable  # noqa: PLC0414
 from collections.abc import Collection as Collection
@@ -50,6 +50,9 @@ RANDOM_VALS = [
 	0.2954150419120154, 0.8779572887375725, 0.11046989484148406, 
 	0.5050080231734101]
 
+
+def range(v):
+	return real_range(int(v))
 
 def __getattr__(name: string):
 	"""
@@ -137,7 +140,6 @@ def mock_builtin[**P, R](
 					wraps=target_obj,
 					side_effect=target_obj)
 		
-				print(created_mock.side_effect)
 		else:
 			patcher  = mock.patch(f"__builtins__.{to_mock}", )
 			created_mock = patcher.start()
