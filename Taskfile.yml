@@ -21,3 +21,7 @@ tasks:
       - './{{ .PY_FILE }}'
     cmds:
       - python3 scripts/type_sync.py export {{ .PY_FILE }}
+
+  fetch-game-files:
+    cmds:
+      - python3 scripts/type_sync.py import
